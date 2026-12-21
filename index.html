@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#efc68b">
+  <title>Portrait</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <main>
+    <button id="listen" type="button" aria-label="Start listening" title="Start listening">
+      <img src="./alex-portrait.png" alt="" width="1269" height="1240" draggable="false">
+      <canvas id="mouth" width="460" height="210" aria-hidden="true"></canvas>
+    </button>
+    <p id="status" class="visually-hidden" role="status"></p>
+    <section id="reveal" tabindex="-1" aria-label="Your clue" hidden>
+      <p>Clue to be added.</p>
+    </section>
+    <noscript>Enable JavaScript to interact with the portrait.</noscript>
+  </main>
+</body>
+</html>
