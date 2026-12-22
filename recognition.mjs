@@ -96,7 +96,7 @@ function normalize(chroma, offset, weight) {
   for (let index = offset; index < offset + NOTES; index++) chroma[index] *= scale;
 }
 
-export function matchScore(query, reference) {
+export function findMatch(query, reference) {
   const length = reference.length / FEATURE_SIZE;
   const rows = Array.from({ length: 3 }, () => new Float32Array(length + 1));
   const similarities = Array.from({ length: 2 }, () => new Float32Array(length + 1));
@@ -142,7 +142,10 @@ export function matchScore(query, reference) {
     }
   }
 
-  let best = -Infinity;
-  for (const score of rows[query.length % 3]) best = Math.max(best, score);
-  return best / query.length;
+  const lastRow = rows[query.length % 3];
+  let endFrame = 0;
+  for (let frame = 1; frame <= length; frame++) {
+    if (lastRow[frame] > lastRow[endFrame]) endFrame = frame;
+  }
+  return { score: lastRow[endFrame] / query.length, endFrame };
 }

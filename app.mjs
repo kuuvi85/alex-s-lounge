@@ -1,12 +1,14 @@
 import {
-  createChromaExtractor, FEATURE_SIZE, FRAME_SIZE, HOP_SIZE, LISTEN_FRAMES,
-  MATCH_THRESHOLD, matchScore, SAMPLE_RATE,
+  createChromaExtractor, FEATURE_SIZE, findMatch, FRAME_SIZE, HOP_SIZE, LISTEN_FRAMES,
+  MATCH_THRESHOLD, SAMPLE_RATE,
 } from './recognition.mjs';
 import { setExpression } from './portrait.mjs';
 
 const button = document.querySelector('#listen');
 const status = document.querySelector('#status');
 const reveal = document.querySelector('#reveal');
+const SHORT_MATCH_FRAMES = 80;
+const SHORT_MATCH_THRESHOLD = 0.46;
 let session;
 let reference;
 
@@ -49,6 +51,8 @@ function createListener(active) {
   let silenceFrames = 0;
   let elapsedFrames = 0;
   let previousMatch = false;
+  let previousShortMatch;
+  let smile = 0;
 
   return (block) => {
     if (!active.receivingAudio) {
@@ -67,15 +71,34 @@ function createListener(active) {
     elapsedFrames++;
     silenceFrames = chroma.some(Boolean) ? 0 : silenceFrames + 1;
     if (silenceFrames === 10) {
-      setExpression(0);
+      previousShortMatch = undefined;
+      smile = 0;
+      setExpression(smile);
       setStatus('Listening.');
     }
     if (frames.length < 40 || elapsedFrames % 10 !== 0) return;
     const confirming = frames.length === LISTEN_FRAMES && elapsedFrames % 20 === 0;
     if (!confirming && silenceFrames >= 10) return;
-    const score = matchScore(frames, reference);
+    const match = findMatch(frames, reference);
+    const { score } = match;
     const matched = score >= MATCH_THRESHOLD;
-    if (confirming && matched && previousMatch) {
+    let shortMatchConfirmed = false;
+    if (silenceFrames < 10 && frames.length >= SHORT_MATCH_FRAMES) {
+      const shortMatch = frames.length === SHORT_MATCH_FRAMES ? match :
+        findMatch(frames.slice(-SHORT_MATCH_FRAMES), reference);
+      if (shortMatch.score >= SHORT_MATCH_THRESHOLD) {
+        // The checks are a second apart. Their best alignments must move
+        // forward through the score at a plausible tempo.
+        if (previousShortMatch !== undefined) {
+          const advance = shortMatch.endFrame - previousShortMatch;
+          shortMatchConfirmed = advance >= 4 && advance <= 20;
+        }
+        previousShortMatch = shortMatch.endFrame;
+      } else {
+        previousShortMatch = undefined;
+      }
+    }
+    if (shortMatchConfirmed || (confirming && matched && previousMatch)) {
       stop('Music recognized.');
       button.disabled = true;
       setControl('Portrait');
@@ -87,7 +110,9 @@ function createListener(active) {
       const smileLimit = frames.length < LISTEN_FRAMES ? 0.42 : 1;
       const smileFloor = 0.15;
       const progress = (score - smileFloor) / (MATCH_THRESHOLD - smileFloor);
-      const smile = smileLimit * Math.max(0, Math.min(1, progress));
+      const target = smileLimit * Math.max(0, Math.min(1, progress));
+      // When the score dips, ease back into a frown over several updates.
+      smile += (target - smile) * (target > smile ? 0.65 : 0.30);
       setExpression(smile);
       if (frames.length === LISTEN_FRAMES) {
         setStatus(matched ? 'Strong similarity.' : smile >= 0.5 ? 'Moderate similarity.' : 'Weak similarity.');
