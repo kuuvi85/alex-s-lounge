@@ -1,7 +1,7 @@
 :root {
-  color-scheme: light;
-  background: #efc68b;
-  color: #27170e;
+  color-scheme: dark;
+  background: #261814;
+  color: #fff3d8;
   font: 1.05rem/1.5 system-ui, sans-serif;
 }
 
@@ -10,7 +10,7 @@ body {
   min-height: 100svh;
   display: grid;
   place-items: center;
-  background: radial-gradient(ellipse at 50% 40%, #ffdfa9, transparent 75%);
+  background: radial-gradient(ellipse at 50% 40%, #67432e, transparent 75%);
 }
 
 main {
@@ -55,6 +55,7 @@ main {
   padding: 0.8em 1.25em;
   border-radius: 0.75em 0.95em 0.85em 1.05em;
   background: #fff3d8;
+  color: #27170e;
   box-shadow: 0.15em 0.2em #3d2316;
   font: 700 clamp(1.25rem, 3.8vw, 1.85rem)/1.3 Georgia, serif;
   overflow-wrap: anywhere;
@@ -79,7 +80,7 @@ main {
   text-align: center;
 }
 
-:focus-visible { outline: 2px solid #3d2316; outline-offset: 5px; }
+:focus-visible { outline: 2px solid #ffe0ad; outline-offset: 5px; }
 
 .visually-hidden {
   position: absolute;
