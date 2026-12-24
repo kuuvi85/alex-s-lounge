@@ -7,10 +7,15 @@ import { setExpression } from './portrait.mjs';
 const button = document.querySelector('#listen');
 const status = document.querySelector('#status');
 const reveal = document.querySelector('#reveal');
+const quotes = reveal.querySelectorAll('p');
+const continueNotch = document.querySelector('#continue-notch');
+const QUOTE_DURATION_MS = 5000;
+const LETTER_INTERVAL_MS = 32;
 const SHORT_MATCH_FRAMES = 80;
 const SHORT_MATCH_THRESHOLD = 0.46;
 let session;
 let reference;
+let quoteIndex = 0;
 
 async function loadReference() {
   const response = await fetch(new URL('./fidelio-chroma.bin', import.meta.url));
@@ -41,6 +46,73 @@ function stop(message, error = false) {
   setControl('Start listening');
   setStatus(message, error);
   setExpression(0);
+}
+
+function showEnding() {
+  button.disabled = true;
+  button.inert = true;
+  setControl('Portrait');
+  setExpression(1.38);
+  reveal.hidden = false;
+  showQuote(Promise.allSettled(reveal.getAnimations().map((animation) => animation.finished)));
+}
+
+async function showQuote(appearance) {
+  const quote = quotes[quoteIndex];
+  quote.hidden = false;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    quote.focus();
+    waitToAdvance();
+    return;
+  }
+
+  const original = quote.querySelector('.quote-text');
+  const fullText = original.textContent;
+  const typed = document.createElement('span');
+  const remaining = document.createElement('span');
+  typed.setAttribute('aria-hidden', 'true');
+  remaining.className = 'quote-untyped';
+  remaining.textContent = fullText;
+  original.classList.add('visually-hidden');
+  original.after(typed, remaining);
+  quote.focus();
+  await appearance;
+
+  const start = performance.now();
+  let shown = 0;
+  function typeLetter(now) {
+    const count = Math.min(fullText.length, Math.floor((now - start) / LETTER_INTERVAL_MS));
+    if (count > shown) {
+      typed.textContent = fullText.slice(0, count);
+      remaining.textContent = fullText.slice(count);
+      shown = count;
+    }
+    if (shown < fullText.length) {
+      requestAnimationFrame(typeLetter);
+    } else {
+      typed.remove();
+      remaining.remove();
+      original.classList.remove('visually-hidden');
+      waitToAdvance();
+    }
+  }
+  requestAnimationFrame(typeLetter);
+}
+
+function waitToAdvance() {
+  if (quoteIndex === quotes.length - 1) return;
+  window.setTimeout(() => {
+    quotes[quoteIndex].append(continueNotch);
+    continueNotch.hidden = false;
+  }, QUOTE_DURATION_MS);
+}
+
+function advanceEnding() {
+  if (continueNotch.hidden) return;
+  continueNotch.hidden = true;
+  quotes[quoteIndex].hidden = true;
+  quoteIndex++;
+  showQuote();
 }
 
 function createListener(active) {
@@ -100,11 +172,7 @@ function createListener(active) {
     }
     if (shortMatchConfirmed || (confirming && matched && previousMatch)) {
       stop('Music recognized.');
-      button.disabled = true;
-      setControl('Portrait');
-      setExpression(1.38);
-      reveal.hidden = false;
-      reveal.focus();
+      showEnding();
     } else if (silenceFrames < 10) {
       // Short clips can ease the frown while the longer window fills.
       const smileLimit = frames.length < LISTEN_FRAMES ? 0.42 : 1;
@@ -216,6 +284,12 @@ button.addEventListener('click', () => {
   if (!session) start(true);
   else if (session.context.state === 'running') stop('Listening stopped.');
   else resumeAudio(session);
+});
+document.addEventListener('click', advanceEnding);
+document.addEventListener('keydown', (event) => {
+  if (reveal.hidden || (event.key !== 'Enter' && event.key !== ' ')) return;
+  event.preventDefault();
+  if (!event.repeat) advanceEnding();
 });
 window.addEventListener('pagehide', () => {
   if (session) stop('Listening stopped.');

@@ -2,15 +2,14 @@
 
 A static puzzle page that reveals a clue when it hears Beethoven’s *Fidelio* overture, Op. 72b. The page starts listening when you open it and allow microphone access. If your browser requires a tap to start, tap the portrait when prompted. Play the overture out loud. If playback pauses on the listening device, play it from another device. Matching happens in the browser, which stops the microphone when it recognizes the music.
 
-The portrait starts to react after roughly four seconds and updates its expression once a second, easing back into a frown if the score dips. The clue appears once two short matches follow the same passage in the score or the longer listening checks confirm the overture.
+The portrait starts to react after roughly four seconds and updates its expression once a second, easing back into a frown if the score dips. Once the overture is confirmed, the speech bubble types out three quotes in sequence. Click or tap anywhere, or press Enter or Space, to advance five seconds after each quote finishes typing.
 
 The matcher follows the overture’s pitch sequence across performances. Quiet passages and noisy rooms may require more listening time. For a known starting point, try the [Philadelphia Orchestra recording conducted by Riccardo Muti](https://open.spotify.com/track/71jEDa4tGKbLSiqVjwiGW0).
 
 ## Run and publish
 
 1. Run `python3 -m http.server 8000` from the repository root and visit `http://localhost:8000`.
-2. Replace “Clue to be added.” inside the `reveal` section in `index.html`.
-3. Push the files to GitHub. Under **Settings → Pages**, choose **Deploy from a branch** and select the branch and **/ (root)**. Use the resulting HTTPS URL. [GitHub Pages publishing instructions](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+2. Push the files to GitHub. Under **Settings → Pages**, choose **Deploy from a branch** and select the branch and **/ (root)**. Use the resulting HTTPS URL. [GitHub Pages publishing instructions](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
 ## Reference data
 
